@@ -8,18 +8,18 @@ MEMBER_LOGIN = None
 ADMIN_USER = "admin"
 ADMIN_PASSWORD = "admin123"
 MENU_TUPLE = (
-    ("N1", "Nasi Goreng", 12000, "Makanan"),
-    ("N2", "Mie Goreng", 12000, "Makanan"),
-    ("N3", "Pecel Ayam", 10000, "Makanan"),
-    ("N4", "Soto Ayam", 10000, "Makanan"),
-    ("N5", "Rawon", 15000, "Makanan"),
-    ("N6", "Sate", 20000, "Makanan"),
-    ("M1", "Es Teh", 3000, "Minuman"),
-    ("M2", "Es Jeruk", 5000, "Minuman"),
-    ("M3", "Air Mineral", 4000, "Minuman"),
-    ("M4", "Es Campur", 10000, "Minuman"),
-    ("M5", "Es Milo", 5000, "Minuman"),
-    ("M6", "Kopi", 4000, "Minuman"),
+    ("N1", "Nasi Goreng", 12000, "Makanan", 20),
+    ("N2", "Mie Goreng", 12000, "Makanan", 20),
+    ("N3", "Pecel Ayam", 10000, "Makanan", 20),
+    ("N4", "Soto Ayam", 10000, "Makanan", 20),
+    ("N5", "Rawon", 15000, "Makanan", 20),
+    ("N6", "Sate", 20000, "Makanan", 20),
+    ("M1", "Es Teh", 3000, "Minuman", 30),
+    ("M2", "Es Jeruk", 5000, "Minuman", 30),
+    ("M3", "Air Mineral", 4000, "Minuman", 30),
+    ("M4", "Es Campur", 10000, "Minuman", 30),
+    ("M5", "Es Milo", 5000, "Minuman", 30),
+    ("M6", "Kopi", 4000, "Minuman", 30),
 )
 MENU_AKTIF = [list(baris) for baris in MENU_TUPLE]
 MENU = {}
@@ -31,11 +31,13 @@ RIWAYAT = {}
 
 rupiah = lambda nilai: "Rp" + f"{nilai:,}".replace(",", ".")
 
+KATEGORI = {"1": "Makanan", "2": "Minuman"}
+
 def rebuild_menu():
     global MENU
     MENU = {
-        kode: {"nama": nama, "harga": harga, "kategori": kategori}
-        for kode, nama, harga, kategori in MENU_AKTIF
+        kode: {"nama": nama, "harga": harga, "kategori": kategori, "stok": stok}
+        for kode, nama, harga, kategori, stok in MENU_AKTIF
     }
 
 rebuild_menu()
@@ -95,36 +97,99 @@ def pecahan_kembalian(kembalian):
         sisa = sisa % nilai
     return hasil
 
+def daftar_kode_menu():
+    """Ringkas kode menu, contoh: N1-N7/M1-M6 (angka berurutan digabung)."""
+    kelompok = {}
+    lainnya = []
+    for baris in MENU_AKTIF:
+        kode = baris[0]
+        awalan = kode.rstrip("0123456789")
+        angka = kode[len(awalan):]
+        if awalan and angka and not angka.startswith("0"):
+            kelompok.setdefault(awalan, set()).add(int(angka))
+        else:
+            lainnya.append(kode)
+
+    bagian = []
+    for awalan, himpunan in kelompok.items():
+        urut = sorted(himpunan)
+        rentang = []
+        mulai = akhir = urut[0]
+        for n in urut[1:] + [None]:
+            if n is not None and n == akhir + 1:
+                akhir = n
+                continue
+            if mulai == akhir:
+                rentang.append(f"{awalan}{mulai}")
+            else:
+                rentang.append(f"{awalan}{mulai}-{awalan}{akhir}")
+            if n is not None:
+                mulai = akhir = n
+        bagian.append(",".join(rentang))
+    bagian.extend(lainnya)
+    return "/".join(bagian)
+
+def jumlah_di_keranjang(keranjang, kode):
+    total = 0
+    for baris in keranjang:
+        if baris[0] == kode:
+            total = total + baris[3]
+    return total
+
+def cek_stok_keranjang(keranjang):
+    masalah = []
+    for kode, nama, harga, jumlah in keranjang:
+        data = MENU.get(kode)
+        if data is None:
+            masalah.append(f"{nama} sudah tidak ada di menu.")
+        elif jumlah > data["stok"]:
+            masalah.append(
+                f"{nama}: stok tersisa {data['stok']}, pesanan Anda {jumlah}."
+            )
+    return masalah
+
+def kurangi_stok(keranjang):
+    for kode, nama, harga, jumlah in keranjang:
+        indeks = cari_indeks_menu(kode)
+        if indeks is not None:
+            MENU_AKTIF[indeks][4] = max(0, MENU_AKTIF[indeks][4] - jumlah)
+    rebuild_menu()
+
 def tampilkan_menu():
     print()
-    print(garis(40, "="))
-    print("MENU MAKANAN & MINUMAN".center(40))
-    print(garis(40, "="))
-    print("MAKANAN")
-    for kode, nama, harga, kategori in MENU_AKTIF:
-        if kategori == "Makanan":
-            print(f"  {kode} | {nama:<14} | {rupiah(harga)}")
-    print("MINUMAN")
-    for kode, nama, harga, kategori in MENU_AKTIF:
-        if kategori == "Minuman":
-            print(f"  {kode} | {nama:<14} | {rupiah(harga)}")
+    print(garis(46, "="))
+    print("MENU MAKANAN & MINUMAN".center(46))
+    print(garis(46, "="))
+    for judul in ("Makanan", "Minuman"):
+        print(judul.upper())
+        ada = False
+        for kode, nama, harga, kategori, stok in MENU_AKTIF:
+            if kategori == judul:
+                ada = True
+                info = f"Stok {stok}" if stok > 0 else "HABIS"
+                print(f"  {kode:<4} | {nama:<14} | {rupiah(harga):<9} | {info}")
+        if not ada:
+            print("  (belum ada menu)")
     print("Ketik 0 untuk menyimpan semua pesanan dan keluar dari pemilihan.")
-    print(garis(40, "="))
+    print(garis(46, "="))
 
-def minta_kode_menu(pesan="Kode menu (N1-N6/M1-M6) atau 0 untuk selesai: "):
+def minta_kode_menu(pesan=None):
+    daftar = daftar_kode_menu()
+    if pesan is None:
+        pesan = f"Kode menu ({daftar}) atau 0 untuk selesai: "
     while True:
         masukan = input(pesan).strip().upper()
 
         if masukan == "0":
             return None
         if masukan.isdigit():
-            print("Kode menu tidak boleh angka. Gunakan N1-N6 atau M1-M6 atau 0.")
+            print(f"Kode menu tidak boleh angka. Gunakan {daftar} atau 0.")
             continue
         if not masukan or not masukan[0].isalpha():
             print("Kode menu harus diawali huruf, contohnya N1.")
             continue
         if masukan not in MENU:
-            print("Kode tidak ditemukan. Pilih N1-N6 atau M1-M6.")
+            print(f"Kode tidak ditemukan. Pilih {daftar}.")
             continue
         return masukan
 
@@ -152,12 +217,33 @@ def pilih_pesanan(keranjang):
             print("Semua pesanan tersimpan.")
             break
 
+        data = MENU[kode]
+        if data["stok"] <= 0:
+            print(f"Maaf, {data['nama']} sedang habis.")
+            jeda()
+            continue
+
         jumlah = minta_angka("Jumlah (wajib angka): ")
         if jumlah <= 0:
             print("Jumlah harus minimal 1. Silakan ulangi.")
+            jeda()
             continue
 
-        data = MENU[kode]
+        sisa = data["stok"] - jumlah_di_keranjang(keranjang, kode)
+        if jumlah > sisa:
+            if sisa <= 0:
+                print(
+                    f"Stok {data['nama']} tinggal {data['stok']} dan semuanya "
+                    "sudah ada di keranjang."
+                )
+            else:
+                print(
+                    f"Stok {data['nama']} tinggal {data['stok']}. "
+                    f"Anda masih bisa menambah maksimal {sisa} porsi."
+                )
+            jeda()
+            continue
+
         for baris in keranjang:
             if baris[0] == kode:
                 baris[3] = baris[3] + jumlah
@@ -244,6 +330,11 @@ def ubah_jumlah(keranjang):
         print("Jumlah harus minimal 1.")
         return
 
+    stok = MENU[kode]["stok"]
+    if jumlah_baru > stok:
+        print(f"Stok {keranjang[indeks][1]} hanya {stok}. Jumlah tidak diubah.")
+        return
+
     keranjang[indeks][3] = jumlah_baru
     print(f"{keranjang[indeks][1]} sekarang {jumlah_baru} porsi.")
 
@@ -264,13 +355,24 @@ def ganti_item(keranjang):
         return
 
     kode_baru = minta_kode_menu(
-        "Kode menu pengganti (N1-N6/M1-M6) atau 0 untuk batal: "
+        f"Kode menu pengganti ({daftar_kode_menu()}) atau 0 untuk batal: "
     )
     if kode_baru is None:
         return
 
     data = MENU[kode_baru]
     jumlah_lama = keranjang[indeks][3]
+
+    butuh = jumlah_lama
+    for i, baris in enumerate(keranjang):
+        if i != indeks and baris[0] == kode_baru:
+            butuh = butuh + baris[3]
+    if butuh > data["stok"]:
+        print(
+            f"Stok {data['nama']} hanya {data['stok']}, "
+            f"sedangkan dibutuhkan {butuh}. Menu tidak diganti."
+        )
+        return
 
     for i, baris in enumerate(keranjang):
         if i != indeks and baris[0] == kode_baru:
@@ -404,48 +506,90 @@ def minta_harga(pesan):
         print("Harga harus lebih dari 0.")
 
 def minta_kategori():
+    print("Kategori: 1. Makanan  2. Minuman")
     while True:
-        kategori = minta_teks("Kategori (Makanan/Minuman): ")
-        if kategori in {"Makanan", "Minuman"}:
-            return kategori
-        print("Kategori harus Makanan atau Minuman.")
+        pilihan = input("Pilih kategori [1/2]: ").strip()
+        if pilihan in KATEGORI:
+            return KATEGORI[pilihan]
+        print("Kategori harus berupa angka 1 (Makanan) atau 2 (Minuman).")
+
+def minta_stok(pesan):
+    while True:
+        stok = minta_angka(pesan)
+        if stok >= 0:
+            return stok
+        print("Stok tidak boleh negatif.")
+
+# --- Input untuk ubah menu: Enter = tidak diubah, 0 = batal (hasil None) ---
+PETUNJUK_UBAH = "(Enter=tetap, 0=batal)"
 
 def minta_teks_default(pesan, lama):
-    masukan = input(f"{pesan} [{lama}]: ").strip()
+    masukan = input(f"{pesan} [{lama}] {PETUNJUK_UBAH}: ").strip()
+    if masukan == "0":
+        return None
     return masukan if masukan else lama
 
 def minta_harga_default(pesan, lama):
     while True:
-        masukan = input(f"{pesan} [{lama}]: ").strip()
+        masukan = input(f"{pesan} [{lama}] {PETUNJUK_UBAH}: ").strip()
+        if masukan == "0":
+            return None
         if not masukan:
             return lama
         try:
             nilai = int(masukan)
-            if nilai > 0:
-                return nilai
-            print("Harga harus lebih dari 0.")
         except ValueError:
-            print("Harga harus berupa angka.")
+            print("  Harga harus berupa angka.")
+            continue
+        if nilai > 0:
+            return nilai
+        print("  Harga harus lebih dari 0.")
 
 def minta_kategori_default(lama):
-    masukan = input(f"Kategori (Makanan/Minuman) [{lama}]: ").strip()
-    if not masukan:
-        return lama
-    if masukan in {"Makanan", "Minuman"}:
-        return masukan
-    print("Kategori tidak valid. Kategori lama dipakai.")
-    return lama
+    print("Kategori: 1. Makanan  2. Minuman")
+    while True:
+        masukan = input(f"Kategori [{lama}] {PETUNJUK_UBAH}: ").strip()
+        if masukan == "0":
+            return None
+        if not masukan:
+            return lama
+        if masukan in KATEGORI:
+            return KATEGORI[masukan]
+        print("  Kategori harus 1 (Makanan) atau 2 (Minuman).")
+
+def minta_stok_default(lama):
+    while True:
+        masukan = input(
+            f"Stok [{lama}] {PETUNJUK_UBAH}, ketik 'habis' untuk stok 0: "
+        ).strip().lower()
+        if masukan == "0":
+            return None
+        if not masukan:
+            return lama
+        if masukan == "habis":
+            return 0
+        try:
+            nilai = int(masukan)
+        except ValueError:
+            print("  Stok harus berupa angka (atau 'habis').")
+            continue
+        if nilai > 0:
+            return nilai
+        print("  Stok harus lebih dari 0 (atau ketik 'habis').")
 
 def tampilkan_menu_admin():
     print()
-    print(garis(50, "="))
-    print("DATA MENU".center(50))
-    print(garis(50, "="))
-    print(f"{'No':<3} {'Kode':<5} {'Nama':<15} {'Harga':<10} Kategori")
-    print(garis(50))
+    print(garis(58, "="))
+    print("DATA MENU".center(58))
+    print(garis(58, "="))
+    print(f"{'No':<3} {'Kode':<5} {'Nama':<15} {'Harga':<10} {'Kategori':<9} Stok")
+    print(garis(58))
     for i, baris in enumerate(MENU_AKTIF, start=1):
-        print(f"{i:<3} {baris[0]:<5} {baris[1]:<15} {rupiah(baris[2]):<10} {baris[3]}")
-    print(garis(50, "="))
+        print(
+            f"{i:<3} {baris[0]:<5} {baris[1]:<15} {rupiah(baris[2]):<10} "
+            f"{baris[3]:<9} {baris[4]}"
+        )
+    print(garis(58, "="))
 
 def tampilkan_kode_menu_admin():
     print()
@@ -469,30 +613,58 @@ def tambah_menu_admin():
     nama = minta_teks("Nama menu: ")
     harga = minta_harga("Harga: ")
     kategori = minta_kategori()
-    MENU_AKTIF.append([kode, nama, harga, kategori])
+    stok = minta_stok("Stok awal: ")
+    MENU_AKTIF.append([kode, nama, harga, kategori, stok])
     rebuild_menu()
-    print(f"{nama} ditambahkan ke menu.")
+    print(f"{nama} ({kategori}, stok {stok}) ditambahkan ke menu.")
+
+def minta_kode_admin(pesan):
+    while True:
+        kode = minta_teks(pesan).upper()
+        if kode == "0":
+            return None
+        indeks = cari_indeks_menu(kode)
+        if indeks is not None:
+            return indeks
+        print("  Kode tidak ditemukan. Pilih kode pada daftar di atas.")
 
 def ubah_menu_admin():
-    tampilkan_kode_menu_admin()
-    kode = minta_teks("Kode menu yang diubah: ").upper()
-    indeks = cari_indeks_menu(kode)
+    tampilkan_menu_admin()
+    indeks = minta_kode_admin("Kode menu yang diubah (0 untuk batal): ")
     if indeks is None:
-        print("Kode tidak ditemukan. Pilih kode di atas.")
+        print("Ubah menu dibatalkan.")
         return
 
     baris = MENU_AKTIF[indeks]
-    baris[1] = minta_teks_default("Nama", baris[1])
-    baris[2] = minta_harga_default("Harga", baris[2])
-    baris[3] = minta_kategori_default(baris[3])
+    print(f"\nMengubah menu: {baris[1]}")
+    print("Tekan Enter jika tidak ingin diubah, ketik 0 untuk batal.")
+
+    nama = minta_teks_default("Nama", baris[1])
+    if nama is None:
+        print("Ubah menu dibatalkan.")
+        return
+    harga = minta_harga_default("Harga", baris[2])
+    if harga is None:
+        print("Ubah menu dibatalkan.")
+        return
+    kategori = minta_kategori_default(baris[3])
+    if kategori is None:
+        print("Ubah menu dibatalkan.")
+        return
+    stok = minta_stok_default(baris[4])
+    if stok is None:
+        print("Ubah menu dibatalkan.")
+        return
+
+    baris[1], baris[2], baris[3], baris[4] = nama, harga, kategori, stok
     rebuild_menu()
-    print(f"Menu {kode} diperbarui.")
+    print(f"Menu {baris[0]} diperbarui.")
 
 def hapus_menu_admin():
-    kode = minta_teks("Kode menu yang dihapus: ").upper()
-    indeks = cari_indeks_menu(kode)
+    tampilkan_menu_admin()
+    indeks = minta_kode_admin("Kode menu yang dihapus (0 untuk batal): ")
     if indeks is None:
-        print("Kode tidak ditemukan.")
+        print("Hapus menu dibatalkan.")
         return
 
     nama = MENU_AKTIF[indeks][1]
@@ -591,6 +763,7 @@ def cetak_struk(keranjang, nomor, subtotal, diskon, point, total, metode, bayar,
     print(SLOGAN.center(40))
     print(garis(40, "="))
     print(f"STRUK PEMESANAN #2601100003{nomor}".center(40))
+    print(garis())
     print("Metode bayar : ".ljust(25) + metode.upper().rjust(15))
     print(garis())
 
@@ -598,17 +771,14 @@ def cetak_struk(keranjang, nomor, subtotal, diskon, point, total, metode, bayar,
         print(baris[1].ljust(15) + str(baris[3]).ljust(3) + rupiah(baris[2] * baris[3]).rjust(22))
     print(garis())
 
-    if bayar is not None:
-        kembalian = bayar - total
-        print("Uang diterima  : ".ljust(25) + rupiah(bayar).rjust(15))
-        print("Kembalian      : ".ljust(25) + rupiah(kembalian).rjust(15))
-
-    print(garis())
     print("Subtotal       : ".ljust(25) + rupiah(subtotal).rjust(15))
     print("Diskon         : ".ljust(25) + rupiah(diskon).rjust(15))
     print("Point dipakai  : ".ljust(25) + rupiah(point).rjust(15))
     print("TOTAL          : ".ljust(25) + rupiah(total).rjust(15))
-    print("Total porsi    : ".ljust(25) + str(total_porsi(keranjang)).rjust(15))
+    if bayar is not None:
+        print("Uang diterima  : ".ljust(25) + rupiah(bayar).rjust(15))
+        if metode in METODE_TUNAI:
+            print("Kembalian      : ".ljust(25) + rupiah(bayar - total).rjust(15))
     print("Status         : ".ljust(25) + status.rjust(15))
     print(garis(40, "="))
 
@@ -630,6 +800,14 @@ def checkout(keranjang, nomor):
         if pilihan == "1":
             if len(keranjang) == 0:
                 print("Keranjang kosong. Tambah pesanan dulu atau batalkan.")
+                jeda()
+                continue
+            masalah = cek_stok_keranjang(keranjang)
+            if masalah:
+                print("Stok tidak mencukupi:")
+                for pesan in masalah:
+                    print(f"  - {pesan}")
+                print("Silakan ubah atau hapus pesanan terlebih dahulu.")
                 jeda()
                 continue
             break
@@ -676,6 +854,7 @@ def checkout(keranjang, nomor):
         if status != "Lunas":
             print("Pembayaran dibatalkan.")
             return False
+        bayar = total  # QRIS/TF: uang diterima sebesar total tagihan
 
     if point > 0:
         MEMBER[MEMBER_LOGIN]["point"] = MEMBER[MEMBER_LOGIN]["point"] - point
@@ -687,6 +866,7 @@ def checkout(keranjang, nomor):
         }
     })
 
+    kurangi_stok(keranjang)
     cetak_struk(keranjang, nomor, subtotal, diskon, point, total, metode, bayar, status)
     keranjang.clear()
     return True
