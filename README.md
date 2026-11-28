@@ -20,18 +20,18 @@ Pembersihan layar, batas login, dan pengelolaan stok dibuat memakai perintah Pyt
 
 | Kode | Nama         | Harga    | Kategori | Stok awal |
 |------|--------------|----------|----------|----------:|
-| N1   | Nasi Goreng  | Rp12.000 | Makanan  | 20 |
-| N2   | Mie Goreng   | Rp12.000 | Makanan  | 20 |
-| N3   | Pecel Ayam   | Rp10.000 | Makanan  | 20 |
-| N4   | Soto Ayam    | Rp10.000 | Makanan  | 20 |
-| N5   | Rawon        | Rp15.000 | Makanan  | 20 |
-| N6   | Sate         | Rp20.000 | Makanan  | 20 |
-| M1   | Es Teh       | Rp3.000  | Minuman  | 30 |
-| M2   | Es Jeruk     | Rp5.000  | Minuman  | 30 |
-| M3   | Air Mineral  | Rp4.000  | Minuman  | 30 |
-| M4   | Es Campur    | Rp10.000 | Minuman  | 30 |
-| M5   | Es Milo      | Rp5.000  | Minuman  | 30 |
-| M6   | Kopi         | Rp4.000  | Minuman  | 30 |
+| N1   | Nasi Goreng  | Rp12.000 | Makanan  | 20        |
+| N2   | Mie Goreng   | Rp12.000 | Makanan  | 20        |
+| N3   | Pecel Ayam   | Rp10.000 | Makanan  | 20        |
+| N4   | Soto Ayam    | Rp10.000 | Makanan  | 20        |
+| N5   | Rawon        | Rp15.000 | Makanan  | 20        |
+| N6   | Sate         | Rp20.000 | Makanan  | 20        |
+| M1   | Es Teh       | Rp3.000  | Minuman  | 30        |
+| M2   | Es Jeruk     | Rp5.000  | Minuman  | 30        |
+| M3   | Air Mineral  | Rp4.000  | Minuman  | 30        |
+| M4   | Es Campur    | Rp10.000 | Minuman  | 30        |  
+| M5   | Es Milo      | Rp5.000  | Minuman  | 30        |
+| M6   | Kopi         | Rp4.000  | Minuman  | 30        |
 
 Daftar awal ada di `MENU_TUPLE` dengan lima kolom: `kode, nama, harga, kategori, stok`,
 lalu disalin ke `MENU_AKTIF` yang bisa diubah lewat **menu admin**. Kode awal makanan
