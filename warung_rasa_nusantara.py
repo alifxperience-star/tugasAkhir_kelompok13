@@ -1,3 +1,5 @@
+from datetime import datetime
+
 NAMA_WARUNG = "Warung Rasa Nusantara"
 SLOGAN = "Rasa Rumah, Harga Ramah"
 REWARD_LOGIN = 1000
@@ -50,6 +52,9 @@ def jeda():
 
 def garis(panjang=40, karakter="-"):
     return karakter * panjang
+
+def waktu_sekarang():
+    return datetime.now().strftime("%d/%m/%Y %H:%M")
 
 def total_porsi(keranjang, indeks=0):
     if indeks >= len(keranjang):
@@ -400,7 +405,7 @@ def daftar_member():
 
     MEMBER[username] = {
         "nama": nama, "password": password, "point": 0,
-        "login": 0, "login_hari_ini": 0
+        "login": 0, "login_hari_ini": 0, "login_terakhir": "-"
     }
     print(f"Member {username} berhasil dibuat.")
     print("Lanjut ke login...")
@@ -427,9 +432,11 @@ def login_member():
     data["login"] = data["login"] + 1
     data["login_hari_ini"] = data["login_hari_ini"] + 1
     data["point"] = data["point"] + REWARD_LOGIN
+    data["login_terakhir"] = waktu_sekarang()
     print(f"Login berhasil. Selamat datang, {data['nama']}!")
     print(f"Reward login {rupiah(REWARD_LOGIN)}. Total point {rupiah(data['point'])}.")
     print(f"Login hari ini: {data['login_hari_ini']}/{BATAS_LOGIN_HARIAN}.")
+    print(f"Waktu login: {data['login_terakhir']}.")
 
 def logout_member():
     global MEMBER_LOGIN
@@ -443,14 +450,16 @@ def logout_member():
 
 def lihat_profil_member():
     if MEMBER_LOGIN is None:
-        print("Nama  : -")
-        print("Point : -")
+        print("Nama          : -")
+        print("Point         : -")
+        print("Login terakhir: -")
         print("(Login dulu untuk melihat profil.)")
         return
 
     data = MEMBER[MEMBER_LOGIN]
-    print(f"Nama  : {data['nama']}")
-    print(f"Point : {rupiah(data['point'])}")
+    print(f"Nama          : {data['nama']}")
+    print(f"Point         : {rupiah(data['point'])}")
+    print(f"Login terakhir: {data['login_terakhir']}")
 
 def menu_member():
     while True:
@@ -674,20 +683,21 @@ def hapus_menu_admin():
 
 def lihat_semua_member_admin():
     print()
-    print(garis(50, "="))
-    print("DATA MEMBER".center(50))
-    print(garis(50, "="))
+    print(garis(70, "="))
+    print("DATA MEMBER".center(70))
+    print(garis(70, "="))
     if not MEMBER:
         print("Belum ada member terdaftar.")
     else:
-        print(f"{'Username':<12} {'Nama':<18} {'Point':<10} Login")
-        print(garis(50))
+        print(f"{'Username':<12} {'Nama':<18} {'Point':<10} {'Login':<6} Login terakhir")
+        print(garis(70))
         for username, data in MEMBER.items():
             print(
                 f"{username:<12} {data['nama']:<18} "
-                f"{rupiah(data['point']):<10} {data['login']}"
+                f"{rupiah(data['point']):<10} {data['login']:<6} "
+                f"{data['login_terakhir']}"
             )
-    print(garis(50, "="))
+    print(garis(70, "="))
 
 def menu_admin():
     if not admin_login():
@@ -755,7 +765,7 @@ def konfirmasi_non_tunai(metode):
             return False
         print("Jawaban harus SUDAH atau BATAL.")
 
-def cetak_struk(keranjang, nomor, subtotal, diskon, point, total, metode, bayar, status):
+def cetak_struk(keranjang, nomor, subtotal, diskon, point, total, metode, bayar, status, waktu):
     bersihkan_layar()
     print()
     print(garis(40, "="))
@@ -763,6 +773,7 @@ def cetak_struk(keranjang, nomor, subtotal, diskon, point, total, metode, bayar,
     print(SLOGAN.center(40))
     print(garis(40, "="))
     print(f"STRUK PEMESANAN #2601100003{nomor}".center(40))
+    print("Tanggal/Waktu: ".ljust(25) + waktu.rjust(15))
     print(garis())
     print("Metode bayar : ".ljust(25) + metode.upper().rjust(15))
     print(garis())
@@ -859,15 +870,18 @@ def checkout(keranjang, nomor):
     if point > 0:
         MEMBER[MEMBER_LOGIN]["point"] = MEMBER[MEMBER_LOGIN]["point"] - point
 
+    waktu = waktu_sekarang()
     RIWAYAT.update({
         str(nomor): {
             "total": total, "metode": metode, "status": status,
-            "member": MEMBER_LOGIN, "point": point
+            "member": MEMBER_LOGIN, "point": point, "waktu": waktu
         }
     })
 
     kurangi_stok(keranjang)
-    cetak_struk(keranjang, nomor, subtotal, diskon, point, total, metode, bayar, status)
+    cetak_struk(
+        keranjang, nomor, subtotal, diskon, point, total, metode, bayar, status, waktu
+    )
     keranjang.clear()
     return True
 
@@ -880,7 +894,7 @@ def lihat_riwayat():
         for no, trx in RIWAYAT.items():
             print(
                 f"#{no:<3} | {rupiah(trx['total']):<12} | "
-                f"{trx['metode']:<5} | {trx['status']}"
+                f"{trx['metode']:<5} | {trx['status']:<10} | {trx['waktu']}"
             )
     print(garis())
 

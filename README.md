@@ -13,8 +13,9 @@ dari ketujuh modul materi sekaligus.
 python warung_rasa_nusantara.py
 ```
 
-Tidak memerlukan library pihak ketiga **dan tidak memakai `import` sama sekali**.
-Pembersihan layar, batas login, dan pengelolaan stok dibuat memakai perintah Python dasar.
+Tidak memerlukan library pihak ketiga. Satu-satunya modul bawaan yang dipakai adalah
+`datetime`, khusus untuk tanggal/waktu struk, waktu login, dan waktu transaksi.
+Pembersihan layar, batas login, dan pengelolaan stok tetap memakai perintah Python dasar.
 
 ## Menu dan harga
 
@@ -39,8 +40,8 @@ lalu disalin ke `MENU_AKTIF` yang bisa diubah lewat **menu admin**. Kode awal ma
 `daftar_kode_menu()`, jadi ikut berubah kalau admin menambah kode baru.
 
 Metode pembayaran: **cash** (tunai) atau **qris / tf** (transfer, cukup konfirmasi `SUDAH`).
-Saat pembayaran hanya ditampilkan **total bayar**; struk menampilkan `Uang diterima`,
-`Kembalian` (khusus cash), dan `Status`.
+Saat pembayaran hanya ditampilkan **total bayar**; struk menampilkan `Tanggal/Waktu`
+(format `DD/MM/YYYY HH:MM`), `Uang diterima`, `Kembalian` (khusus cash), dan `Status`.
 
 ## Fitur
 
@@ -64,7 +65,8 @@ Saat pembayaran hanya ditampilkan **total bayar**; struk menampilkan `Uang diter
     dikosongkan. Jika transaksi dibatalkan, stok tidak berubah.
 - **Admin (menu 7):** login dengan username `admin` dan password `admin123`. Isinya:
   **1** lihat semua menu, **2** tambah menu, **3** ubah menu, **4** hapus menu, dan
-  **5** lihat semua member yang mendaftar (username, nama, point, total login).
+  **5** lihat semua member yang mendaftar (username, nama, point, total login, dan
+  waktu login terakhir).
   - Tabel admin memuat `No, Kode, Nama, Harga, Kategori, Stok`.
   - Saat **tambah**, program menampilkan daftar kode yang sudah dipakai. Kode baru wajib
     diawali huruf dan tidak boleh duplikat; nama bebas; harga angka > 0; kategori dipilih
@@ -101,10 +103,10 @@ Saat pembayaran hanya ditampilkan **total bayar**; struk menampilkan `Uang diter
   **nama**, username, dan password (minimal 4 karakter). Setelah daftar berhasil, program
   **langsung lanjut ke login** (menu 2).
 - Setiap **login berhasil** member mendapat **1.000 point**, maksimal **3 kali login
-  per sesi program**. Karena program tidak memakai `import`, "hari" di sini diwakili oleh
-  satu kali menjalankan program. Login ke-4 dalam sesi yang sama ditolak dan tidak memberi
-  point; hitungannya direset saat program dijalankan ulang.
-- **Lihat profil (menu 3)** menampilkan **Nama** dan **Point** yang sudah dikumpulkan.
+  per sesi program**. Login ke-4 dalam sesi yang sama ditolak dan tidak memberi point;
+  hitungannya direset saat program dijalankan ulang. Setiap login berhasil juga mencatat
+  dan menampilkan `Waktu login` (`DD/MM/YYYY HH:MM`).
+- **Lihat profil (menu 3)** menampilkan **Nama**, **Point**, dan **Login terakhir**.
   Jika belum login, isinya kosong (`-`) dan ada pengingat untuk login dulu.
 - Saat checkout, point yang dipakai **maksimal Rp500 per transaksi**. Kalau tidak punya
   point, tidak ada potongan point. Baris `Point dipakai` tampil di struk, dan point baru
@@ -115,9 +117,9 @@ Saat pembayaran hanya ditampilkan **total bayar**; struk menampilkan `Uang diter
   Untuk qris/tf, `Uang diterima` bernilai sama dengan total tagihan dan tidak ada kembalian.
 - Struk dicetak setelah pembayaran berhasil. Jika uang tunai kurang, program meminta uang
   lagi sampai cukup, jadi struk belum muncul pada kondisi tersebut.
-- Struk ditata berkolom dan menampilkan **Total porsi** serta **Point dipakai**, dan riwayat
-  transaksi bisa dilihat saja.
-- **Layar dibersihkan tanpa `import`**, cukup dengan `print("\n" * 40)` di
+- Struk ditata berkolom dan menampilkan **Tanggal/Waktu**, **Total porsi**, serta
+  **Point dipakai**. Riwayat transaksi bisa dilihat saja dan ikut menampilkan waktu transaksi.
+- **Layar dibersihkan cukup dengan `print("\n" * 40)`** di
   `bersihkan_layar()`—dipanggil di tiap putaran sesi pemilihan menu, hapus item, checkout,
   member, dan admin (setelah Enter). Ini hanya menggeser tampilan ke bawah, **tidak**
   menghapus/mengulang `keranjang`, `RIWAYAT`, `MEMBER`, `MENU_AKTIF`, atau `nomor`. Di luar
@@ -127,11 +129,11 @@ Saat pembayaran hanya ditampilkan **total bayar**; struk menampilkan `Uang diter
 
 | Modul | Materi | Bukti penggunaan di program |
 |---|---|---|
-| I | Operator aritmatika & tipe data | `harga * jumlah`, `subtotal + ...`, `total - diskon - point`, `min(point, 500, sisa)`, `max(0, stok - jumlah)`, `stok // nilai`, `stok % nilai`, `subtotal * 5 // 100` (diskon), konstanta `REWARD_LOGIN`/`MAKS_POINT_TRANSAKSI`/`BATAS_LOGIN_HARIAN`/`ADMIN_USER`/`ADMIN_PASSWORD`, variabel `rupiah` (float/int/string), f-string & `rjust()`/`ljust()` |
+| I | Operator aritmatika & tipe data | `harga * jumlah`, `subtotal + ...`, `total - diskon - point`, `min(point, 500, sisa)`, `max(0, stok - jumlah)`, `stok // nilai`, `stok % nilai`, `subtotal * 5 // 100` (diskon), konstanta `REWARD_LOGIN`/`MAKS_POINT_TRANSAKSI`/`BATAS_LOGIN_HARIAN`/`ADMIN_USER`/`ADMIN_PASSWORD`, variabel `rupiah` (float/int/string), `datetime.now().strftime("%d/%m/%Y %H:%M")` untuk tanggal/waktu, f-string & `rjust()`/`ljust()` |
 | II | Penyeleksian kondisi | `if-elif-else` di `hitung_diskon()`; validasi `if` di `daftar_member()`/`login_member()`/`pilih_pesanan()`; cek stok `jumlah > sisa`; pembatasan `login_hari_ini >= BATAS_LOGIN_HARIAN`; validasi admin `username != ADMIN_USER or password != ADMIN_PASSWORD`; if bersarang di `pilih_metode()`, `checkout()`, dan `main()`; ternary di `checkout()` |
 | III | Perulangan | `for` di `tampilkan_menu()`/`hitung_subtotal()`/`daftar_kode_menu()`/`cek_stok_keranjang()`/`kurangi_stok()`; `while` di `pilih_pesanan()`, menu edit `checkout()`, `main()`, `pilih_metode()`, `menu_member()`, `menu_admin()`, dan validasi `tambah_menu_admin()`/`minta_kode_admin()`; `break` saat user ketik `0`, lanjut bayar, uang cukup, kode admin valid, & keluar program; `continue` pada input salah dan saat hapus masih berlanjut |
 | IV | Pola & struktur perulangan | `nested loop` di `tampilkan_menu()` (kategori → menu), `daftar_kode_menu()` (kode → angka → rentang), dan `pilih_metode()` (`while` di dalam `while`); struk disusun berkolom memakai `ljust()`/`rjust()` |
-| V | Fungsi | `def` + `return` pada semua fungsi; `lambda rupiah`; fungsi rekursif `total_porsi()`; fungsi stok (`jumlah_di_keranjang()`, `cek_stok_keranjang()`, `kurangi_stok()`); fungsi CRUD admin (`admin_login()`, `tambah_menu_admin()`, `ubah_menu_admin()`, `hapus_menu_admin()`); variabel global `NAMA_WARUNG`, `SLOGAN`, `RIWAYAT`, `MEMBER`, `MEMBER_LOGIN`, `MENU` dengan `global` di `login_member()`/`logout_member()`/`rebuild_menu()` vs variabel lokal; docstring di `daftar_kode_menu()` |
+| V | Fungsi | `def` + `return` pada semua fungsi; `lambda rupiah`; fungsi rekursif `total_porsi()`; fungsi waktu `waktu_sekarang()`; fungsi stok (`jumlah_di_keranjang()`, `cek_stok_keranjang()`, `kurangi_stok()`); fungsi CRUD admin (`admin_login()`, `tambah_menu_admin()`, `ubah_menu_admin()`, `hapus_menu_admin()`); variabel global `NAMA_WARUNG`, `SLOGAN`, `RIWAYAT`, `MEMBER`, `MEMBER_LOGIN`, `MENU` dengan `global` di `login_member()`/`logout_member()`/`rebuild_menu()` vs variabel lokal; docstring di `daftar_kode_menu()` |
 | VI | List & Tuple | `MENU_TUPLE` (tuple 12 menu awal, 5 kolom) → `MENU_AKTIF` (list of list dari `list(baris)`), `keranjang` = list 2D `[kode, nama, harga, jumlah]`, `append()`/`pop()`/`del`, `len()`, `index()` di `cari_indeks()`/`cari_indeks_menu()`, `sorted()`, indexing `[indeks][4]` untuk stok, `for` + `if kategori` untuk mengelompokkan menu |
 | VII | Dictionary, set, try-except | `MENU`, `RIWAYAT`, `MEMBER`, `KATEGORI` (dictionary), akses `MENU[kode]`/`MEMBER.get(username)`, `.update()`, `.items()`, `.setdefault()`; `METODE_TUNAI`/`METODE_NON_TUNAI` (set) dengan union `\|` dan `in`; `try-except ValueError` di `minta_angka()`, `minta_harga_default()`, `minta_stok_default()`, dan `cari_indeks_menu()`; validasi kode via `masukan not in MENU` |
 
@@ -150,10 +152,12 @@ Password: 1234
 Login berhasil. Selamat datang, Budi Santoso!
 Reward login Rp1.000. Total point Rp1.000.
 Login hari ini: 1/3.
+Waktu login: 29/11/2026 14:35.
 
 Pilih [0-4]: 3
-Nama  : Budi Santoso
-Point : Rp1.000
+Nama          : Budi Santoso
+Point         : Rp1.000
+Login terakhir: 29/11/2026 14:35
 
 Pilih [0-4]: 0
 
@@ -241,12 +245,12 @@ Menu N7 diperbarui.
 ...
 Pilih [0-5]: 5
 
-                   DATA MEMBER
-==================================================
-Username     Nama               Point      Login
---------------------------------------------------
-budi         Budi Santoso       Rp1.000    1
-==================================================
+                                      DATA MEMBER
+======================================================================
+Username     Nama               Point      Login  Login terakhir
+----------------------------------------------------------------------
+budi         Budi Santoso       Rp1.000    1      29/11/2026 14:35
+======================================================================
 ```
 
 Contoh validasi: mengetik `1` saat diminta kode ditolak, mengetik `dua` saat diminta
