@@ -607,7 +607,7 @@ def tampilkan_kode_menu_admin():
         print(f"  {baris[0]:<4} | {baris[1]:<15} | {rupiah(baris[2])}")
 
 def tambah_menu_admin():
-    tampilkan_kode_menu_admin()
+    tampilkan_menu_admin()
     while True:
         kode = minta_teks("Kode menu baru: ").upper()
         if not kode.isdigit() and kode[0].isalpha():
@@ -773,7 +773,7 @@ def cetak_struk(keranjang, nomor, subtotal, diskon, point, total, metode, bayar,
     print(SLOGAN.center(40))
     print(garis(40, "="))
     print(f"STRUK PEMESANAN #2601100003{nomor}".center(40))
-    print("Tanggal/Waktu: ".ljust(25) + waktu.rjust(15))
+    print("Tanggal/Waktu: ".ljust(24) + waktu.rjust(16))
     print(garis())
     print("Metode bayar : ".ljust(25) + metode.upper().rjust(15))
     print(garis())
@@ -887,7 +887,7 @@ def checkout(keranjang, nomor):
 
 def lihat_riwayat():
     print()
-    print(garis())
+    print(garis(60,"-"))
     if not RIWAYAT:
         print("Belum ada transaksi.")
     else:
@@ -896,7 +896,7 @@ def lihat_riwayat():
                 f"#{no:<3} | {rupiah(trx['total']):<12} | "
                 f"{trx['metode']:<5} | {trx['status']:<10} | {trx['waktu']}"
             )
-    print(garis())
+    print(garis(60,"-"))
 
 def menu_utama():
     bersihkan_layar()
